@@ -2,11 +2,12 @@
 
 Las dos fases jugables están en fase_mercado.py y fase_tigre.py.
 """
+import sys
 from dataclasses import dataclass
 
 import pygame
 
-from .config import ANCHO, PAPEL, ROJO, TINTA, TINTA_MEDIA, TINTA_SUAVE, TRAZOS_TIGRE
+from .config import ALTO, ANCHO, PAPEL, ROJO, TINTA, TINTA_MEDIA, TINTA_SUAVE, TRAZOS_TIGRE
 from .efectos import Efectos
 from .hud import Marcador, dibujar_etiqueta, dibujar_sello
 from .puntaje import formato_puntos, texto_combo
@@ -145,6 +146,8 @@ class EscenaTitulo(_EsperaClic):
             j.texto(sup, "Haz clic para empezar", (centro, 474), 26, ROJO)
         if j.record.mejor:
             j.texto(sup, f"Récord: {formato_puntos(j.record.mejor)} puntos", (centro, 512), 17, TINTA_SUAVE)
+        if sys.platform != "emscripten":   # en el navegador la pantalla completa la da la página
+            j.texto(sup, "F11: pantalla completa", (ANCHO - 14, ALTO - 10), 15, TINTA_SUAVE, "bottomright")
 
 
 class EscenaResultado(_EsperaClic):

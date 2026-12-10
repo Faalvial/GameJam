@@ -117,6 +117,11 @@ class Juego:
             self.pincel.soltar(evento.pos)
         elif evento.type == pygame.KEYDOWN and evento.key == pygame.K_ESCAPE:
             self.escena.siguiente = EscenaTitulo(self)
+        elif evento.type == pygame.KEYDOWN and evento.key == pygame.K_F11:
+            try:
+                pygame.display.toggle_fullscreen()
+            except pygame.error:
+                pass   # si el sistema no deja cambiar a pantalla completa, el juego sigue en ventana
         self.escena.evento(evento)
 
     def paso(self, dt=None):
