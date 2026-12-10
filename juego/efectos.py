@@ -5,9 +5,13 @@ import random
 import pygame
 
 from .config import ANCHO, PAPEL, ROJO, TINTA
+from .matrices import aplicar, componer, escalado, rotacion, traslacion
 from .utilidades import dibujar_trazo, mezclar, suavizar
 
 TOPE_TEXTOS = 130   # los textos flotantes empiezan más abajo que esto: arriba está la interfaz
+# Media luna de radio 1 definida una sola vez en coordenadas locales. Cada mitad de una ficha cortada
+# se dibuja con su propia matriz de modelo T(posición) · R(giro) · S(radio).
+MEDIALUNA = [(math.cos(math.pi * k / 8), math.sin(math.pi * k / 8)) for k in range(9)]
 
 
 class Efectos:
@@ -122,8 +126,7 @@ class Efectos:
             pygame.draw.circle(sup, color, (int(x), int(y)), max(1, int(radio)))
         for x, y, _, _, angulo, _, radio, color, vida in self.mitades:
             r = radio * (0.6 + 0.4 * min(1.0, vida / 0.2))
-            borde = [(x + math.cos(angulo + math.pi * k / 8) * r, y + math.sin(angulo + math.pi * k / 8) * r)
-                     for k in range(9)]
+            borde = aplicar(componer(traslacion(x, y), rotacion(angulo), escalado(r, r)), MEDIALUNA)
             pygame.draw.polygon(sup, color, borde)
             pygame.draw.line(sup, TINTA, borde[0], borde[-1], 2)   # el filo del corte
         for superficie, x, y, vida, vida_max, _ in self.textos:

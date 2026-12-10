@@ -8,6 +8,7 @@ from .config import (ALTO, ANCHO, BORRADOS_POR_ATURDIDO, DURACION_EMERGER, DURAC
                      TIEMPO_ENTRADA, TIEMPO_HUNDIRSE, TIEMPO_MANCHA, TIEMPO_PREPARACION, TIEMPO_RUGIDO,
                      TIEMPO_TRAS_RUGIDO, TINTA, TINTA_MEDIA, TRAZOS_FURIA, TRAZOS_INMERSION, TRAZOS_TIGRE,
                      VELOCIDAD_MANCHA)
+from .matrices import aplicar, componer, escalado, inversa, rotacion, traslacion
 from .utilidades import (bezier2, bezier3, dibujar_trazo, distancia, interpolar, linea_punteada, mezclar,
                          muestrear, punto_en_poligono, segmento_toca_polilinea)
 
@@ -53,12 +54,20 @@ CABEZA_LOCAL = (296.0, 128.0)
 BOCA_LOCAL = (280.0, 146.0)
 
 
-def transformar(puntos, centro, escala, espejo=False, aplastar=1.0):
-    """Lleva puntos locales del tigre a la pantalla (escala, espejo horizontal y agachado)."""
-    cx, cy = CENTRO_LOCAL
+def matriz_local_a_pantalla(centro, escala, espejo=False, aplastar=1.0, inclinacion=0.0):
+    """Matriz de modelo del tigre: M = T(centro) · R(inclinación) · S(±escala, escala·aplastar) · T(−c_local).
+
+    Se lee de derecha a izquierda: lleva el centro del dibujo al origen, escala (el espejo es una escala
+    negativa en x y el agachado una escala no uniforme en y), inclina y lo pone en su lugar de la pantalla.
+    """
     sx = -escala if espejo else escala
-    sy = escala * aplastar
-    return [(centro[0] + (x - cx) * sx, centro[1] + (y - cy) * sy) for x, y in puntos]
+    return componer(traslacion(*centro), rotacion(inclinacion), escalado(sx, escala * aplastar),
+                    traslacion(-CENTRO_LOCAL[0], -CENTRO_LOCAL[1]))
+
+
+def transformar(puntos, centro, escala, espejo=False, aplastar=1.0, inclinacion=0.0):
+    """Lleva puntos locales del tigre a la pantalla con su matriz de modelo."""
+    return aplicar(matriz_local_a_pantalla(centro, escala, espejo, aplastar, inclinacion), puntos)
 
 
 def _parcial(puntos, progreso):
@@ -74,9 +83,10 @@ def _parcial(puntos, progreso):
 
 
 def dibujar_trazo_tigre(sup, indice, centro, escala, progreso=1.0, tinta=TINTA, rojo=ROJO, espejo=False,
-                        aplastar=1.0, resaltar=False, grosor_extra=1.0):
+                        aplastar=1.0, resaltar=False, grosor_extra=1.0, inclinacion=0.0):
+    modelo = matriz_local_a_pantalla(centro, escala, espejo, aplastar, inclinacion)
     for puntos, grosor, es_rojo in TRAZOS[indice][1]:
-        linea = transformar(_parcial(puntos, progreso), centro, escala, espejo, aplastar)
+        linea = aplicar(modelo, _parcial(puntos, progreso))
         if len(linea) < 2:
             continue
         ancho = grosor * escala * grosor_extra
@@ -146,6 +156,7 @@ class JefeTigre:
         self.escala_inicial = escala_inicial or PinturaTigre.ESCALA
         self.escala = self.escala_inicial
         self.espejo = False
+        self.inclinacion = 0.0                  # radianes: se inclina durante el salto
         self.estado = "entrada"
         self.reloj = 0.0
         self.duracion = TIEMPO_ENTRADA
@@ -181,6 +192,11 @@ class JefeTigre:
 
     def _cambiar(self, estado, duracion):
         self.estado, self.reloj, self.duracion = estado, 0.0, duracion
+        self.inclinacion = 0.0
+
+    def _matriz(self):
+        """Matriz de modelo actual (sin las deformaciones que son solo de dibujo)."""
+        return matriz_local_a_pantalla(self.pos, self.escala, self.espejo, 1.0, self.inclinacion)
 
     def _limitar(self, x, y):
         izq, arriba, der, abajo = self.LIMITES
@@ -239,6 +255,9 @@ class JefeTigre:
             suave = 0.5 - 0.5 * math.cos(math.pi * avance)
             x, y = interpolar(self.origen, self.destino, suave)
             self.pos = (x, y - math.sin(math.pi * avance) * 50)
+            # rotación: sale con la nariz arriba y cae con la nariz abajo (en pantalla, ángulo
+            # positivo = horario; mirando a la derecha el giro se invierte)
+            self.inclinacion = 0.3 * math.cos(math.pi * avance) * (-1 if self.espejo else 1)
             if avance >= 1:
                 self.pos = self.destino
                 self.borrados_ahora = 0
@@ -284,12 +303,12 @@ class JefeTigre:
 
     @property
     def fauces(self):
-        return transformar([BOCA_LOCAL], self.pos, self.escala, self.espejo)[0]
+        return aplicar(self._matriz(), [BOCA_LOCAL])[0]
 
     def lineas_trazo(self, indice):
         """El trazo en pantalla como [(puntos, color)], para deshacerlo en gotas al borrarlo."""
-        return [(transformar(puntos, self.pos, self.escala, self.espejo), ROJO if es_rojo else TINTA)
-                for puntos, _, es_rojo in TRAZOS[indice][1]]
+        modelo = self._matriz()
+        return [(aplicar(modelo, puntos), ROJO if es_rojo else TINTA) for puntos, _, es_rojo in TRAZOS[indice][1]]
 
     def _acechar(self, dt, cursor):
         """Ronda al pincel manteniendo cierta distancia, como un gato antes de saltar."""
@@ -302,7 +321,7 @@ class JefeTigre:
             self.pos = self._limitar(self.pos[0] + dx / d * paso, self.pos[1] + dy / d * paso)
 
     def zonas_golpe(self):
-        cabeza = transformar([CABEZA_LOCAL], self.pos, self.escala, self.espejo)[0]
+        cabeza = aplicar(self._matriz(), [CABEZA_LOCAL])[0]
         return ((self.pos, 100 * self.escala), (cabeza, 60 * self.escala))
 
     def golpea(self, punto):
@@ -313,13 +332,17 @@ class JefeTigre:
         Devuelve los borrados."""
         if self.estado != "aturdido" or len(self.restantes) <= 1:
             return []
+        # En vez de llevar todos los trazos a la pantalla, se lleva el tajo al espacio local del tigre
+        # con la matriz inversa: son 2 puntos en lugar de cientos. Rotar y reflejar no cambian distancias
+        # y la escala es uniforme, así que el margen de 16 px de pantalla equivale a 16/escala en local.
+        a_local, b_local = aplicar(inversa(self._matriz()), (a, b))
+        margen = 16 / self.escala   # margen generoso: los trazos chicos (ojos, orejas) también deben poder cortarse
         borrados = []
         for indice in list(self.restantes):
             if self.borrados_ahora >= BORRADOS_POR_ATURDIDO or len(self.restantes) <= 1:
                 break
             for puntos, _, _ in TRAZOS[indice][1]:
-                # margen generoso: los trazos chicos (ojos, orejas) también deben poder cortarse
-                if segmento_toca_polilinea(a, b, transformar(puntos, self.pos, self.escala, self.espejo), 16):
+                if segmento_toca_polilinea(a_local, b_local, puntos, margen):
                     self.restantes.remove(indice)
                     borrados.append(indice)
                     self.borrados_ahora += 1
@@ -331,7 +354,7 @@ class JefeTigre:
         return borrados
 
     def punto_medio(self, indice):
-        puntos = transformar(TRAZOS[indice][1][0][0], self.pos, self.escala, self.espejo)
+        puntos = aplicar(self._matriz(), TRAZOS[indice][1][0][0])
         return puntos[len(puntos) // 2]
 
     def dibujar(self, sup, tiempo):
@@ -358,7 +381,7 @@ class JefeTigre:
         tinta = mezclar(TINTA, ROJO, 0.3 + 0.12 * math.sin(tiempo * 6)) if self.furioso else TINTA
         for indice in self.restantes:
             dibujar_trazo_tigre(sup, indice, pos, escala, tinta=tinta, espejo=self.espejo, aplastar=aplastar,
-                                resaltar=self.estado == "aturdido", grosor_extra=1.5)
+                                resaltar=self.estado == "aturdido", grosor_extra=1.5, inclinacion=self.inclinacion)
         if self.estado == "rugido":
             self._dibujar_ondas(sup)
         if self.estado == "aturdido" and len(self.restantes) == 1:   # guía punteada del ensō
@@ -371,7 +394,7 @@ class JefeTigre:
             pygame.draw.line(sup, ROJO, (ox - 44, oy), (ox - 24, oy), 2)
             pygame.draw.line(sup, ROJO, (ox + 24, oy), (ox + 44, oy), 2)
         if self.estado == "aturdido":  # estrellitas de mareo
-            cabeza = transformar([CABEZA_LOCAL], self.pos, self.escala, self.espejo)[0]
+            cabeza = aplicar(self._matriz(), [CABEZA_LOCAL])[0]
             for k in range(3):
                 angulo = tiempo * 5 + k * math.tau / 3
                 x = cabeza[0] + math.cos(angulo) * 26
