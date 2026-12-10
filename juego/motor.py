@@ -4,7 +4,7 @@ import os
 import pygame
 
 from .config import ALTO, ANCHO, FPS, PAPEL, TINTA
-from .escenas import EscenaTitulo
+from .escenas import EscenaTitulo, Fase
 from .pincel import Pincel
 from .puntaje import Record
 from .sonido import Sonidos
@@ -72,6 +72,7 @@ class Juego:
         self._congelado = 0.0              # pausa breve tras un golpe (hit-stop)
         self._lenta = 0.0                  # segundos reales que quedan de cámara lenta
         self._velocidad_lenta = 1.0
+        self.tiempo_partida = 0.0          # segundos reales de la partida actual (tope de 5 minutos)
         pygame.mouse.set_visible(False)   # el cursor es el pincel
         self.escena = EscenaTitulo(self)
 
@@ -121,7 +122,12 @@ class Juego:
     def paso(self, dt=None):
         """Un cuadro del juego: eventos, lógica y dibujo."""
         if dt is None:
-            dt = min(self.reloj.tick(FPS) / 1000.0, 0.05)
+            real = self.reloj.tick(FPS) / 1000.0
+            dt = min(real, 0.05)
+        else:
+            real = dt
+        if isinstance(self.escena, Fase):
+            self.tiempo_partida += real   # tiempo real: no lo frenan el hit-stop ni la cámara lenta
         for evento in pygame.event.get():
             self.manejar(evento)
         self.pincel.actualizar(dt)

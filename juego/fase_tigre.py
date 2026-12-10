@@ -8,7 +8,7 @@ import random
 import pygame
 
 from .config import (ALTO, ANCHO, CONGELAR_BORRADO, CONGELAR_CORTE, CONGELAR_GOLPE, INVULNERABLE, LENTA_COMBO,
-                     LENTA_FINAL, NOCHE, OLEADAS_GATITO, PUNTOS_BORRAR, PUNTOS_CONTRAATAQUE, PUNTOS_ECO,
+                     LENTA_FINAL, LIMITE_PARTIDA, NOCHE, OLEADAS_GATITO, PUNTOS_BORRAR, PUNTOS_CONTRAATAQUE, PUNTOS_ECO,
                      PUNTOS_ENSO, PUNTOS_GATITO, PUNTOS_VIDA, ROJO, TIEMPO_ATURDIDO, TINTA, TINTA_MEDIA,
                      VELOCIDAD_ECO, VELOCIDAD_RUMOR_GATITO, VIDAS)
 from .eco import Eco
@@ -46,6 +46,7 @@ class FaseTigre(Fase):
         self.invulnerable = 0.0
         self.final = None
         self.victoria = False
+        self.por_tiempo = False   # amaneció antes de borrar al tigre (tope de 5 minutos)
         self.amanecer = 0.0       # tras vencer, la noche se levanta (0 = noche, 1 = día)
         self.ecos = []
         self.rugidos = {}         # rugido -> ecos cortados (None si alguno se escapó)
@@ -66,10 +67,14 @@ class FaseTigre(Fase):
         terminados = pincel.tomar_terminados()
         if self.final is not None:
             self.final -= dt
-            if self.victoria:
+            if self.victoria or self.por_tiempo:
                 self.amanecer = min(1.0, self.amanecer + dt / 1.5)
             if self.final <= 0:
-                self.siguiente = EscenaResultado(self.juego, self.victoria, self.stats, self.vidas)
+                self.siguiente = EscenaResultado(self.juego, self.victoria, self.stats, self.vidas, self.por_tiempo)
+            return
+        if self.juego.tiempo_partida >= LIMITE_PARTIDA:   # consigna: la partida dura 5 minutos como máximo
+            self.por_tiempo = True
+            self._terminar(False)
             return
         if self.jefe is None:
             self._defender_gatito(dt, segmentos)
@@ -309,11 +314,17 @@ class FaseTigre(Fase):
                 dibujar_etiqueta(sup, j, "¡furioso!", (rect.right + 52, rect.centery))
         else:
             j.texto(sup, f"Rayas del gatito: {self.rayas_gatito}/{RAYAS_PARA_TIGRE}", (82, 40), 24, TINTA, "topleft")
+        if self.final is None:   # cuenta regresiva del tope de 5 minutos
+            restante = max(0, math.ceil(LIMITE_PARTIDA - j.tiempo_partida))
+            j.texto(sup, f"Amanece en {restante // 60}:{restante % 60:02d}", (82, 68), 18,
+                    ROJO if restante <= 30 else TINTA_MEDIA, "topleft")
         j.texto(sup, "vidas", (ANCHO - 104, 33), 18, TINTA_MEDIA, "midright")
         dibujar_vidas(sup, self.vidas, ANCHO - 94, 22)
         self.marcador.dibujar(sup, j, (ANCHO - 22, 52))
         if self.final is not None:
-            if self.stats.gatito:
+            if self.por_tiempo:
+                mensaje, color = "Amaneció y el tigre sigue en pie: el rumor ganó", ROJO
+            elif self.stats.gatito:
                 mensaje, color = "No había ningún tigre. Solo un gatito.", TINTA
             elif self.victoria:
                 mensaje, color = "¡Borraste al tigre!", TINTA

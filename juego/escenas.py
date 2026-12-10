@@ -54,6 +54,7 @@ class Escena:
 
     def _jugar(self):
         from .fase_mercado import FaseMercado  # import local: evita un ciclo entre módulos
+        self.juego.tiempo_partida = 0.0   # empieza a contar el tope de 5 minutos
         self.siguiente = FaseMercado(self.juego)
 
 
@@ -149,11 +150,12 @@ class EscenaTitulo(_EsperaClic):
 class EscenaResultado(_EsperaClic):
     ESPERA = 1.0
 
-    def __init__(self, juego, victoria, stats, vidas):
+    def __init__(self, juego, victoria, stats, vidas, por_tiempo=False):
         super().__init__(juego)
         self.victoria = victoria
         self.stats = stats
         self.vidas = vidas
+        self.por_tiempo = por_tiempo   # amaneció con el tigre en pie (tope de 5 minutos)
         self.pintura = PinturaTigre(completo=True)
         self.nuevo_record = juego.record.registrar(stats.puntos)
 
@@ -165,6 +167,8 @@ class EscenaResultado(_EsperaClic):
             return "Escéptico: el rumor apenas tomó forma"
         if self.victoria:
             return "Domador de tigres de tinta"
+        if self.por_tiempo:
+            return "Desvelado: el rumor sobrevivió a la noche"
         return "Crédulo: el tigre era de tinta, pero mordía"
 
     def dibujar(self, sup):
@@ -174,10 +178,16 @@ class EscenaResultado(_EsperaClic):
         if not self.victoria:
             self.pintura.dibujar(sup, centro=(centro, 250), tinta=mezclar(PAPEL, TINTA, 0.15),
                                  rojo=mezclar(PAPEL, ROJO, 0.7), guia=False)
-        titulo, color = ("Borraste al tigre", TINTA) if self.victoria else ("El tigre te atrapó", ROJO)
+        if self.victoria:
+            titulo, color = "Borraste al tigre", TINTA
+            moraleja = "Una mentira repetida no se vuelve verdad."
+        elif self.por_tiempo:
+            titulo, color = "Amaneció con el tigre en pie", ROJO
+            moraleja = "Si nadie la desmiente a tiempo, la mentira se queda."
+        else:
+            titulo, color = "El tigre te atrapó", ROJO
+            moraleja = "Bastaron tres voces para crear un tigre."
         j.texto(sup, titulo, (centro, 80), 50, color)
-        moraleja = ("Una mentira repetida no se vuelve verdad." if self.victoria
-                    else "Bastaron tres voces para crear un tigre.")
         j.texto(sup, moraleja, (centro, 130), 23, TINTA_MEDIA)
         dibujar_etiqueta(sup, j, self._rango(), (centro, 172), 19)
         s = self.stats

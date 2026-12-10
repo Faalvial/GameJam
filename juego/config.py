@@ -21,6 +21,11 @@ VOCES_PARA_CREER = 3      # tres personas hacen un tigre
 TRAZOS_TIGRE = 9          # trazos que necesita el tigre para despertar
 VIDAS = 3
 
+# Duración: la consigna pide partidas de 5 minutos como máximo. Se mide en tiempo real (las pausas
+# de impacto y la cámara lenta no la alargan). Si a los 4:45 el tigre sigue en pie, amanece y el
+# rumor gana.
+LIMITE_PARTIDA = 285.0
+
 # Fase 1: el mercado dura tres días; al tercer anochecer el tigre sale del papel
 # (nombre, lema, segundos, chismosos, segundos entre susurros, velocidad en px/s, novedades)
 DIAS = (
