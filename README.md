@@ -7,10 +7,17 @@ si lo dicen tres, el tigre existe.
 Todo el juego está pintado con tinta china sobre papel de arroz. Hay un solo color de acento, con una
 regla de arte: **el rojo es la mentira**.
 
+Game jam del curso de Computación Gráfica (UNI) · Farid Alonzo Villanueva Alzamora
+
 ## Demo
 
-- Video de una partida: **(pegar aquí el enlace del video)**
-- Código: https://github.com/Faalvial/GameJam
+| | Enlace |
+|---|---|
+| Video de una partida | https://drive.google.com/file/d/1BrOWNqRsD-BxX12GklDc0CwK5BXXJPMH/view?usp=drivesdk |
+| Jugar en el navegador (itch.io) | https://faalvial.itch.io/tinta-de-tigre |
+| Presentación (PDF) | https://drive.google.com/file/d/1U03h4_frf7XZBXOvBs52LNg5GgRUtJ0Q/view?usp=drivesdk |
+| Carpeta con la presentación y el video | https://drive.google.com/drive/folders/1LMqM_0bl0qT6CoLR-BHj1k8Z6UcH_8c- |
+| Código | https://github.com/Faalvial/GameJam |
 
 ## Cómo se juega
 
@@ -42,14 +49,17 @@ los trazos que dejaste pintar. Mientras más trazos le borras, más trucos usa:
 Mientras está aturdido puedes borrarle hasta 2 trazos. El último no se corta: hay que encerrarlo en un
 **ensō** (el círculo zen de la tinta china). Entonces el tigre se deshace en tinta y amanece.
 
-- **Victoria:** borrar todos los trazos del tigre.
+- **Victoria:** borrar todos los trazos del tigre, o defender al gatito (abajo).
 - **Derrota:** perder las 3 vidas (sellos rojos), o que amanezca con el tigre en pie: a los 4:45 de partida
   el rumor gana (la cuenta regresiva «Amanece en» está arriba a la izquierda).
-- Si no dejas pasar ningún rumor, del papel sale un gatito... y los chismosos lanzan oleadas de rumores para
-  convertirlo en tigre. Si tres lo alcanzan, lo logran.
+- **El gatito:** si al tercer anochecer el tigre no tiene ningún trazo (no dejaste que nadie creyera, o
+  despertaste a todos los que creyeron), del papel sale un gatito... y los chismosos lanzan tres oleadas de
+  rumores para convertirlo en tigre. Si sobrevive a las tres, ganas; si tres rumores lo alcanzan, se vuelve
+  tigre y hay que pelear contra él.
 
-Una partida suele durar entre 1:30 y 3 minutos y nunca pasa de 4:45 (la consigna pide 5 como máximo). Se
-mide en tiempo real: las pausas de impacto y la cámara lenta no la alargan.
+Una partida suele durar entre 1:30 y 3 minutos (si no se hace nada, el tigre gana en menos de 1:30) y nunca
+pasa de 4:45 (la consigna pide 5 como máximo). Se mide en tiempo real: las pausas de impacto y la cámara
+lenta no la alargan.
 
 ## Puntos y récord
 
@@ -61,9 +71,10 @@ mide en tiempo real: las pausas de impacto y la cámara lenta no la alargan.
 | Cortar las tres voces de un coro | 100 |
 | Devolverle el rugido al tigre / borrar un trazo / rematarlo con el ensō | 60 / 40 / 140 |
 | Cada vida que queda al ganar | 150 |
-| Que nadie crea el rumor | 500 |
+| Defender al gatito de las tres oleadas | 500 |
 
-El mejor puntaje se guarda en `record.json`, junto al juego, y aparece en la pantalla de título.
+En la versión de escritorio, el mejor puntaje se guarda en `record.json`, junto al juego, y aparece en la
+pantalla de título.
 
 ## Controles
 
@@ -72,7 +83,7 @@ El mejor puntaje se guarda en `record.json`, junto al juego, y aparece en la pan
 | Cortar un susurro | Arrastrar el mouse sobre la ficha roja o sobre el hilo que le falta recorrer |
 | Calmar a alguien | Dibujar un círculo a su alrededor: el creyente despierta (el tigre pierde un trazo), quien duda se tranquiliza y el chismoso se calla 4 s |
 | Volver al título | Esc |
-| Pantalla completa | F11 (versión de escritorio) |
+| Pantalla completa | F11 en la versión de escritorio; en itch.io, el botón de pantalla completa bajo el juego |
 
 El pincel tiene tinta limitada (barra arriba a la derecha) y se recarga cuando lo levantas.
 
@@ -92,14 +103,18 @@ python herramientas/prueba_partida.py    # juega 5 partidas simuladas sin ventan
 
 ## Versión web (itch.io)
 
-El bucle principal es asíncrono (`asyncio`) para que el mismo código funcione en el navegador con
-[pygbag](https://pypi.org/project/pygbag/). La versión web todavía no se ha probado.
+El juego está publicado en https://faalvial.itch.io/tinta-de-tigre. El bucle principal es asíncrono
+(`asyncio`) para que el mismo código funcione en el navegador con [pygbag](https://pypi.org/project/pygbag/).
+La primera carga tarda unos segundos, porque el navegador descarga Python; después hay que hacer clic para
+empezar, y ese clic también habilita el sonido.
 
 ```
 pip install pygbag
 pygbag .            # prueba local en http://localhost:8000
-pygbag --archive .  # genera build/web.zip para subir a itch.io como juego HTML5
+pygbag --archive .  # genera build/web.zip para subir a itch.io como juego HTML5 (960×540)
 ```
+
+Conviene generarlo desde una copia limpia del repositorio, para que no se empaquete un `record.json` local.
 
 ## Estructura del código
 
