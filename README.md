@@ -28,13 +28,13 @@ del cielo gana un trazo. Las voces se olvidan si no se repiten. La gente comenta
 («¿Un tigre?», «Ya van dos...», «¡Yo también lo vi!») y un tambor late cada vez más rápido a medida que
 el tigre toma forma.
 
-Cada noche la gente olvida sus dudas, pero quien cree sigue creyendo, y el día siguiente trae novedades:
+Cada noche la gente olvida sus dudas, pero quien cree sigue creyendo. Cada día es más difícil que el anterior:
 
-| Día | Chismosos | Novedades |
+| Día | Chismosos | Qué aparece ese día |
 |---|---|---|
 | 1 · El rumor nace | 2 | — |
 | 2 · El rumor corre | 3 | Rumores veloces (chicos y rápidos) y **coros de tres**: tres voces a la vez sobre la misma persona |
-| 3 · El rumor ruge | 4 | Rumores gordos: al cortarlos se dividen en dos |
+| 3 · El rumor ruge | 4 | Rumores gordos: al cortarlos se dividen en dos (siguen los veloces y los coros) |
 
 **Fase 2 · El tigre.** Al tercer anochecer, o antes si se completan sus 9 trazos, el tigre sale del papel con
 los trazos que dejaste pintar. Mientras más trazos le borras, más trucos usa:
@@ -97,7 +97,7 @@ python main.py
 ## Pruebas
 
 ```
-python herramientas/prueba_matrices.py   # las matrices dan lo mismo que las fórmulas y el corte con la inversa coincide
+python herramientas/prueba_matrices.py   # comprueba las matrices, su composición e inversa, y el corte con M⁻¹
 python herramientas/prueba_partida.py    # juega 5 partidas simuladas sin ventana y revisa que terminen antes de los 5 min
 ```
 
