@@ -1,6 +1,6 @@
 """Pruebas de juego/matrices.py y de su uso en el tigre y los efectos.
 
-Revisa que las matrices homogéneas den exactamente lo mismo que las fórmulas que había antes,
+Revisa que las matrices homogéneas den exactamente lo mismo que las fórmulas directas (sin matrices),
 y que cortar al tigre con la matriz inversa (en coordenadas locales) dé el mismo resultado que
 cortarlo en pantalla. Se ejecuta desde la raíz del repositorio:
 
@@ -27,8 +27,8 @@ def cerca(p, q, tolerancia=1e-9):
     return all(abs(a - b) <= tolerancia for a, b in zip(p, q))
 
 
-def transformar_antes(puntos, centro, escala, espejo=False, aplastar=1.0):
-    """La fórmula que usaba tigre.py antes de las matrices."""
+def transformar_directo(puntos, centro, escala, espejo=False, aplastar=1.0):
+    """Lo mismo que hace la matriz de modelo del tigre, escrito como fórmula directa (sin matrices)."""
     cx, cy = CENTRO_LOCAL
     sx = -escala if espejo else escala
     sy = escala * aplastar
@@ -50,7 +50,7 @@ def probar_matrices():
     print("OK  matrices: traslación, escalado, rotación, orden de composición e inversa")
 
 
-def probar_tigre_igual_que_antes():
+def probar_tigre_igual_que_formula():
     peor = 0.0
     for _ in range(300):
         centro = (rng.uniform(0, 960), rng.uniform(0, 540))
@@ -58,10 +58,10 @@ def probar_tigre_igual_que_antes():
         for _, partes in TRAZOS:
             for puntos, _, _ in partes:
                 for p, q in zip(transformar(puntos, centro, escala, espejo, aplastar),
-                                transformar_antes(puntos, centro, escala, espejo, aplastar)):
+                                transformar_directo(puntos, centro, escala, espejo, aplastar)):
                     peor = max(peor, abs(p[0] - q[0]), abs(p[1] - q[1]))
     assert peor < 1e-9, f"diferencia máxima {peor}"
-    print(f"OK  tigre: la matriz de modelo da lo mismo que la fórmula anterior (diferencia máxima {peor:.1e} px)")
+    print(f"OK  tigre: la matriz de modelo da lo mismo que la fórmula directa (diferencia máxima {peor:.1e} px)")
 
 
 def probar_corte_con_inversa():
@@ -86,16 +86,16 @@ def probar_corte_con_inversa():
 def probar_medialuna():
     for _ in range(300):
         x, y, angulo, r = rng.uniform(0, 960), rng.uniform(0, 540), rng.uniform(-10, 10), rng.uniform(1, 20)
-        antes = [(x + math.cos(angulo + math.pi * k / 8) * r, y + math.sin(angulo + math.pi * k / 8) * r)
+        directa = [(x + math.cos(angulo + math.pi * k / 8) * r, y + math.sin(angulo + math.pi * k / 8) * r)
                  for k in range(9)]
-        ahora = aplicar(componer(traslacion(x, y), rotacion(angulo), escalado(r, r)), MEDIALUNA)
-        assert all(cerca(p, q, 1e-9) for p, q in zip(antes, ahora))
-    print("OK  efectos: la medialuna con T·R·S da lo mismo que la fórmula anterior")
+        con_matriz = aplicar(componer(traslacion(x, y), rotacion(angulo), escalado(r, r)), MEDIALUNA)
+        assert all(cerca(p, q, 1e-9) for p, q in zip(directa, con_matriz))
+    print("OK  efectos: la medialuna con T·R·S da lo mismo que la fórmula directa")
 
 
 if __name__ == "__main__":
     probar_matrices()
-    probar_tigre_igual_que_antes()
+    probar_tigre_igual_que_formula()
     probar_corte_con_inversa()
     probar_medialuna()
     print("Todas las pruebas pasaron.")
